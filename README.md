@@ -65,7 +65,7 @@ python -m clockreader.predict examples/half_past.png photos/269.png
 python -m clockreader.demo
 ```
 
-Open [localhost:8765](http://127.0.0.1:8765). Select a sample or load your own image, center the dial and click **Read time**. Drag to move a larger image and use the slider to zoom. Press Ctrl+C in the terminal to stop. The app only listens on loopback. It processes uploads in memory.
+Open [localhost:8765](http://127.0.0.1:8765). Select a sample, open **Browse all 43** for all 40 held-out photos and three drawings, or load your own image. Center the dial and click **Read time**. Drag to move a larger image and use the slider to zoom. Press Ctrl+C in the terminal to stop. The app only listens on loopback. It processes uploads in memory.
 
 For the command line, crop the image to a square first. Keep twelve at the top, put the hub in the center and leave a narrow margin outside the dial. The default polar model predicts 2:30 and 2:25 on the examples above. Add `--model all` to compare the three readers. Unmodified 128 × 128 crops use the same source pixels in the browser and the CLI. Dragging or zooming changes the input.
 

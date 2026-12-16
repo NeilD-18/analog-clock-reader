@@ -25,3 +25,17 @@ def test_no_substitution_if_primary_checkpoint_missing(tmp_path, monkeypatch):
     Path("models/polar.pt").touch()
     with pytest.raises(FileNotFoundError, match="polar_ft"):
         load_readers()
+
+
+def test_gallery_uses_every_test_photo_and_drawing():
+    import re
+
+    from clockreader.demo import STATIC
+
+    html = STATIC["/"].read_text()
+    photo_paths = [f"/photos/{k}.png" for k in re.findall(r"\['(\d{3})',", html)]
+    drawing_paths = re.findall(r"\['(examples/\w+\.png)',", html)
+    assert len(photo_paths) == len(set(photo_paths)) == 40
+    assert len(drawing_paths) == len(set(drawing_paths)) == 3
+    expected = set(STATIC) - {"/"}
+    assert set(photo_paths) | {"/" + k for k in drawing_paths} == expected

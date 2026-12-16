@@ -42,12 +42,30 @@ input[type=range] { width:100%; accent-color:#1d6361 }
 .actions { display:flex; gap:12px }
 .actions>* { flex-grow:1; text-align:center }
 
-.samples { gap:10px; margin:12px 0 22px; justify-content:flex-start }
-
-.samples button { padding:0; border-radius:1px; background:transparent; width:20%; max-width:74px }
-
+.sample-heading { display:flex; justify-content:space-between; align-items:center; font-size:16px }
+#browse, #close { padding:5px 0; color:#155b60; background:none; font-size:16px }
+#browse:hover,#close:hover { color:#a93b18; text-decoration:underline; text-underline-offset:4px }
+.samples { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin:8px 0 22px }
+.samples button { padding:0; border-radius:2px; background:transparent; width:100%; aspect-ratio:1 }
 .samples img { display:block; width:100%; border-radius:2px }
+.samples button:hover { outline:2px solid #155b60; outline-offset:2px }
 .samples button[aria-pressed=true] { outline:3px solid #b34b28; outline-offset:2px }
+
+dialog { width:min(840px,94vw); max-height:88vh; border:0; border-radius:8px; padding:0 26px 6px; color:inherit; background:#f8f6ef }
+dialog::backdrop { background:rgba(9,32,37,.58) }
+body:has(dialog[open]) { overflow:hidden }
+dialog form { display:flex; align-items:center; justify-content:space-between; gap:14px; background:#f8f6ef; position:sticky; top:0; padding:16px 0; border-bottom:1px solid #bdc4bb }
+dialog h2 { font:normal clamp(25px,4vw,36px)/1.1 Georgia,serif; margin:0 }
+dialog h3 { font-size:16px; font-weight:600; margin:16px 0 12px }
+dialog .samples { grid-template-columns:repeat(8,minmax(0,1fr)); gap:12px }
+dialog .samples button { scroll-margin-block:90px 10px }
+@media(max-width:680px) {
+  dialog { padding-inline:16px }
+  dialog .samples { grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px }
+}
+@media(max-width:430px) {
+  dialog .samples { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
 
 .primary { gap:12px; border-block:1px solid #bdc4bb; padding:18px 0 }
 .primary span { font-weight:600; line-height:1.3 }
@@ -98,7 +116,11 @@ footer { margin:10px 0 28px }
 <section>
  <h1>What time is it?</h1>
  <p>Choose a sample or open a photo. Drag to center the hands and zoom until the dial fills the square.</p>
- <div class="samples" aria-label="Try a sample"></div>
+ <div class="sample-heading">
+  <strong>Sample clocks</strong>
+  <button id="browse" aria-haspopup="dialog" aria-controls="gallery">Browse all</button>
+ </div>
+ <div class="samples" id="favorites" role="group" aria-label="Sample clocks"></div>
  <div class="row primary" aria-live="polite" aria-atomic="true">
   <span>Fine-tuned polar model<small>Trained on drawings and 90 photos</small></span>
   <strong id="polar_ft">–</strong>
@@ -114,18 +136,69 @@ footer { margin:10px 0 28px }
  </details>
 </section>
 </main>
+<dialog id="gallery" aria-labelledby="gallery-title">
+ <form method="dialog">
+  <h2 id="gallery-title">Choose a clock</h2>
+  <button id="close" autofocus>Close</button>
+ </form>
+ <h3 id="photos-title">Test photographs</h3>
+ <div class="samples" id="photos" role="group" aria-labelledby="photos-title"></div>
+ <h3 id="examples-title">Drawings</h3>
+ <div class="samples" id="examples" role="group" aria-labelledby="examples-title"></div>
+</dialog>
 <footer><span>Inference runs locally. Your image stays on this device.</span><a href="https://github.com/NeilD-18/analog-clock-reader/blob/main/photos/README.md">Photo credits</a></footer>
 <script>
 const $ = s => document.getElementById(s),
     canvas = $('dial'),
     ctx = canvas.getContext('2d');
-const samples = [
+const drawings = [
     ['examples/half_past.png', 'Arabic numerals'],
     ['examples/roman.png', 'Roman numerals'],
-    ['photos/269.png', 'Westclox wall clock'],
-    ['photos/332.png', 'Wooden clock'],
-    ['photos/331.png', 'Alarm clock']
+    ['examples/overlap.png', 'Overlapping hands']
 ];
+const photos = [
+    ['269', 'Westclox wall clock'],
+    ['332', 'Wooden clock'],
+    ['331', 'Alarm clock'],
+    ['107', 'VDO car clock'],
+    ['336', 'Red desk clock'],
+    ['311', 'Gare du Nord station clock'],
+    ['251', 'Blue and green wall clock'],
+    ['156', 'Angled outdoor clock'],
+    ['029', 'Roman numeral carriage clock'],
+    ['044', 'Sinako wall clock'],
+    ['100', 'Black clock with yellow hub'],
+    ['105', 'Two-tone quartz clock'],
+    ['109', 'Black Braun clock'],
+    ['114', 'Handmade Roman numeral clock'],
+    ['115', 'Cream bedside clock'],
+    ['119', 'Kundo alarm clock'],
+    ['128', 'Gold-rimmed Roman numeral clock'],
+    ['135', 'Wood-grain dial'],
+    ['153', 'Veleslavín station clock'],
+    ['169', 'Moser-Baer clock'],
+    ['175', 'Zürich station clock'],
+    ['187', 'Fo Tan station clock'],
+    ['198', 'Scottsdale railroad clock'],
+    ['212', 'Junghans wall clock'],
+    ['218', 'Black and gold Roman numeral clock'],
+    ['223', 'Blue-rimmed wall clock'],
+    ['241', 'Red-rimmed wall clock'],
+    ['242', 'Black-rimmed wall clock'],
+    ['243', 'Reflective clock face'],
+    ['252', 'Minimalist white clock'],
+    ['254', 'Vesna wall clock'],
+    ['259', 'Pale quartz wall clock'],
+    ['264', 'Sunlit wall clock'],
+    ['267', 'Golra Sharif station clock'],
+    ['270', 'White wall clock'],
+    ['284', 'Cambridge station clock'],
+    ['312', 'Fuentes de Oñoro station clock'],
+    ['324', 'Red and white analog clock'],
+    ['327', 'Floral clock'],
+    ['337', 'Small white dial']
+].map(([id, label]) => ['photos/' + id + '.png', label]);
+const featured = [...drawings.slice(0, 2), ...photos.slice(0, 4)];
 const models = [
     ['polar', 'Polar'],
     ['class1', 'Classification'],
@@ -178,32 +251,59 @@ function draw() {
     $('feedback').textContent = '';
     $('read').disabled = false;
 }
-async function choose(url, selected) {
+let choice = 0;
+async function choose(url, sample) {
+    const request = ++choice;
     const im = new Image();
     im.src = url;
     try {
         await im.decode()
     } catch {
-        $('feedback').textContent = 'Could not open that image.';
-        return
+        if (request === choice) $('feedback').textContent = 'Could not open that image.';
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+        return;
+    }
+    if (request !== choice) {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+        return;
     }
     if (source.startsWith('blob:')) URL.revokeObjectURL(source);
     image = im;
     source = url;
     px = py = 0;
     $('zoom').value = '1';
-    document.querySelectorAll('.samples button').forEach(b => b.setAttribute('aria-pressed', b === selected));
+    if (sample && !$('favorites').querySelector('[data-src="' + url + '"]')) {
+        $('favorites').lastElementChild.replaceWith(sampleButton(sample));
+    }
+    document.querySelectorAll('.samples button').forEach(b =>
+        b.setAttribute('aria-pressed', b.dataset.src === url));
     draw();
 }
-for (const [src, alt] of samples) {
-    const b = document.createElement('button'),
-        im = new Image();
+function sampleButton(sample) {
+    const [src, label] = sample;
+    const button = document.createElement('button');
+    const im = new Image();
+    button.dataset.src = src;
+    button.title = im.alt = label;
+    button.setAttribute('aria-pressed', src === source);
     im.src = src;
-    im.alt = alt;
-    b.append(im);
-    b.onclick = () => choose(src, b);
-    document.querySelector('.samples').append(b);
+    button.append(im);
+    button.onclick = () => {
+        if ($('gallery').open) $('gallery').close();
+        choose(src, sample);
+    };
+    return button;
 }
+$('favorites').append(...featured.map(sampleButton));
+$('browse').textContent = 'Browse all ' + (photos.length + drawings.length);
+$('browse').onclick = () => {
+    if (!$('photos').childElementCount) {
+        $('photos').append(...photos.map(sampleButton));
+        $('examples').append(...drawings.map(sampleButton));
+    }
+    $('gallery').showModal();
+    $('gallery').scrollTop = 0;
+};
 $('file').onchange = e => {
     if (e.target.files[0]) choose(URL.createObjectURL(e.target.files[0]));
 };
@@ -246,6 +346,6 @@ $('read').onclick = async () => {
         if (token === rev) $('read').disabled = false
     }
 };
-document.querySelector('.samples button').click();
+$('favorites').firstElementChild.click();
 </script>
 </html>
