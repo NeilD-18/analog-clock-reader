@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from .model import metrics
-from .predict import NAMES, format_time, image_array, predict, reader
+from .predict import ADAPTED, NAMES, format_time, image_array, predict, reader
 
 
 def test_data():
@@ -67,8 +67,16 @@ def evaluate(split, x, y, rows, names):
     if "circle1" in names and "class1" in names:
         diff = per_image["circle1"] - per_image["class1"]
         scores["circle_minus_class"] = {"interval": interval(diff)}
+    for base, adapted in zip(NAMES, ADAPTED):
+        if base in per_image and adapted in per_image:
+            diff = per_image[adapted] - per_image[base]
+            scores[adapted + "_minus_base"] = {"interval": interval(diff)}
     with open(f"results/{split}.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=rows[0].keys())
+        w = csv.DictWriter(
+            f,
+            fieldnames=rows[0].keys(),
+            lineterminator="\n" if split == "adapted" else "\r\n",
+        )
         w.writeheader()
         w.writerows(rows)
     Path(f"results/{split}.json").write_text(json.dumps(scores, indent=2) + "\n")
@@ -76,10 +84,14 @@ def evaluate(split, x, y, rows, names):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--split", choices=["photos", "synthetic", "all"], default="all")
+    p.add_argument(
+        "--split", choices=["photos", "synthetic", "adapted", "all"], default="all"
+    )
     args = p.parse_args()
     Path("results").mkdir(exist_ok=True)
-    if args.split != "photos":
+    if args.split in ("synthetic", "all"):
         evaluate("synthetic", *test_data(), NAMES)
-    if args.split != "synthetic":
+    if args.split in ("photos", "all"):
         evaluate("photos", *photo_data(), NAMES)
+    if args.split == "adapted":
+        evaluate("adapted", *photo_data(), (*NAMES, *ADAPTED))

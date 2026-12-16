@@ -11,6 +11,7 @@ from .model import decode, load, preprocess
 from .polar import PolarNet, decode_polar, unwrap
 
 NAMES = ("polar", "class1", "circle1")
+ADAPTED = tuple(name + "_ft" for name in NAMES)
 
 
 def format_time(hm):
@@ -29,7 +30,7 @@ def image_array(source):
 
 def reader(name):
     path = Path("models") / f"{name}.pt"
-    if name != "polar":
+    if name.removesuffix("_ft") != "polar":
         return load(path)
     net = PolarNet()
     net.load_state_dict(
@@ -53,7 +54,7 @@ def predict(model, images):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", type=Path, nargs="+")
-    p.add_argument("--model", choices=(*NAMES, "all"), default="polar")
+    p.add_argument("--model", choices=(*NAMES, *ADAPTED, "all"), default="polar")
     args = p.parse_args()
     batch = np.stack([image_array(f) for f in args.image])
     for name in NAMES if args.model == "all" else [args.model]:
