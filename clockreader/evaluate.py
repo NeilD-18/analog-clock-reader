@@ -9,7 +9,16 @@ import numpy as np
 import torch
 
 from .model import metrics
-from .predict import ADAPTED, NAMES, format_time, image_array, predict, reader
+from .predict import (
+    ADAPTED,
+    NAMES,
+    RESNET,
+    RESNET_FT,
+    format_time,
+    image_array,
+    predict,
+    reader,
+)
 
 
 def test_data():
@@ -67,15 +76,20 @@ def evaluate(split, x, y, rows, names):
     if "circle1" in names and "class1" in names:
         diff = per_image["circle1"] - per_image["class1"]
         scores["circle_minus_class"] = {"interval": interval(diff)}
-    for base, adapted in zip(NAMES, ADAPTED):
+    for base, adapted in zip((*NAMES, *RESNET), (*ADAPTED, *RESNET_FT)):
         if base in per_image and adapted in per_image:
             diff = per_image[adapted] - per_image[base]
             scores[adapted + "_minus_base"] = {"interval": interval(diff)}
+    for frozen, last in (RESNET, RESNET_FT):
+        if frozen in per_image and last in per_image:
+            scores[last + "_minus_frozen"] = {
+                "interval": interval(per_image[last] - per_image[frozen])
+            }
     with open(f"results/{split}.csv", "w", newline="") as f:
         w = csv.DictWriter(
             f,
             fieldnames=rows[0].keys(),
-            lineterminator="\n" if split == "adapted" else "\r\n",
+            lineterminator="\n" if split not in ("photos", "synthetic") else "\r\n",
         )
         w.writeheader()
         w.writerows(rows)
@@ -85,7 +99,9 @@ def evaluate(split, x, y, rows, names):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument(
-        "--split", choices=["photos", "synthetic", "adapted", "all"], default="all"
+        "--split",
+        choices=["photos", "synthetic", "adapted", "resnet", "all"],
+        default="all",
     )
     args = p.parse_args()
     Path("results").mkdir(exist_ok=True)
@@ -95,3 +111,7 @@ if __name__ == "__main__":
         evaluate("photos", *photo_data(), NAMES)
     if args.split == "adapted":
         evaluate("adapted", *photo_data(), (*NAMES, *ADAPTED))
+    if args.split == "resnet":
+        torch.set_num_threads(4)
+        evaluate("resnet_synthetic", *test_data(), RESNET)
+        evaluate("resnet_photos", *photo_data(), (*RESNET, *RESNET_FT))

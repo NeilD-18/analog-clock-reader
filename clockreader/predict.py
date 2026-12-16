@@ -12,6 +12,8 @@ from .polar import PolarNet, decode_polar, unwrap
 
 NAMES = ("polar", "class1", "circle1")
 ADAPTED = tuple(name + "_ft" for name in NAMES)
+RESNET = ("resnet_frozen", "resnet_last")
+RESNET_FT = tuple(name + "_ft" for name in RESNET)
 
 
 def format_time(hm):
@@ -30,6 +32,10 @@ def image_array(source):
 
 def reader(name):
     path = Path("models") / f"{name}.pt"
+    if name in (*RESNET, *RESNET_FT):
+        from .resnet import load_transfer
+
+        return load_transfer(path)
     if name.removesuffix("_ft") != "polar":
         return load(path)
     net = PolarNet()
@@ -54,7 +60,11 @@ def predict(model, images):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", type=Path, nargs="+")
-    p.add_argument("--model", choices=(*NAMES, *ADAPTED, "all"), default="polar")
+    p.add_argument(
+        "--model",
+        choices=(*NAMES, *ADAPTED, *RESNET, *RESNET_FT, "all"),
+        default="polar",
+    )
     args = p.parse_args()
     batch = np.stack([image_array(f) for f in args.image])
     for name in NAMES if args.model == "all" else [args.model]:

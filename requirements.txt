@@ -3,3 +3,4 @@ Pillow>=11,<14
 matplotlib>=3.8,<4
 torch>=2.3,<3
 pytest>=8,<10
+torchvision>=0.18,<1
