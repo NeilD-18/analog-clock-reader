@@ -3,19 +3,55 @@
 import argparse
 import io
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import torch
 from PIL import Image
 
-from .predict import NAMES, format_time, image_array, predict, reader
+from .predict import (
+    ADAPTED,
+    NAMES,
+    RESNET,
+    RESNET_FT,
+    format_time,
+    image_array,
+    predict,
+    reader,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = {"/": ROOT / "web/index.html"}
 for directory in ["examples", "photos"]:
     for path in (ROOT / directory).glob("*.png"):
         STATIC["/" + directory + "/" + path.name] = path
+
+
+def load_readers():
+    """Keep the primary reader available offline, even without ImageNet weights."""
+    if not Path("models/polar_ft.pt").is_file():
+        raise FileNotFoundError(
+            "Run from the repository root with models/polar_ft.pt present."
+        )
+    names = (*NAMES, *ADAPTED)
+    if any(Path(f"models/{name}.pt").is_file() for name in (*RESNET, *RESNET_FT)):
+        from .resnet import WEIGHTS
+
+        filename = WEIGHTS.url.split("/")[-1]
+        local = ROOT / "data/torch/hub"
+        if (
+            "TORCH_HOME" not in os.environ
+            and (local / "checkpoints" / filename).is_file()
+        ):
+            torch.hub.set_dir(str(local))
+        if (Path(torch.hub.get_dir()) / "checkpoints" / filename).is_file():
+            names += (*RESNET, *RESNET_FT)
+    return {k: reader(k) for k in names if Path(f"models/{k}.pt").is_file()}
+
+
+def read_crop(models, batch):
+    return {k: format_time(predict(model, batch)[0]) for k, model in models.items()}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -49,10 +85,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError, Image.DecompressionBombError):
             self.send_error(400, "Expected a small clock crop")
             return
-        answer = {
-            k: format_time(predict(model, batch)[0])
-            for k, model in self.server.models.items()
-        }
+        answer = read_crop(self.server.models, batch)
         self.send(json.dumps(answer).encode(), "application/json")
 
 
@@ -63,9 +96,10 @@ def main():
     torch.set_num_threads(2)
     Image.MAX_IMAGE_PIXELS = 1024**2
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
-        server.models = {k: reader(k) for k in NAMES if Path(f"models/{k}.pt").exists()}
-        if "polar" not in server.models:
-            p.error("Run from the repository root with models/polar.pt present.")
+        try:
+            server.models = load_readers()
+        except FileNotFoundError as exc:
+            p.error(str(exc))
         print(f"Open http://127.0.0.1:{args.port}", flush=True)
         server.serve_forever()
 

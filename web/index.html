@@ -17,7 +17,7 @@ a { color:#155b60; text-underline-offset:4px }
 
 header a,footer { font-size:15px }
 
-main { display:grid; grid-template-columns:1fr 1fr; gap:8%; align-items:start }
+main { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8%; align-items:start }
 
 h1 { font:normal clamp(37px,4.1vw,60px)/1.02 Georgia,serif; letter-spacing:-2px; margin:0 0 18px }
 
@@ -26,7 +26,7 @@ p { color:#4d6063; font-size:17px; margin-top:0 }
 button, .upload { border:0; cursor:pointer; line-height:1.5; font-family:inherit; font-size:17px; font-weight:600; letter-spacing:.1px; background:#143c40; color:white; padding:14px 20px; border-radius:5px }
 
 button:hover,.upload:hover { background:#2d6368 }
-button:focus-visible,.upload:focus-within { outline:3px solid #db683d; outline-offset:3px }
+button:focus-visible,.upload:focus-within,summary:focus-visible { outline:3px solid #db683d; outline-offset:3px }
 
 canvas { width:100%; height:auto; display:block; cursor:grab; touch-action:none; border-radius:3px; background:#e6e2d9 }
 
@@ -49,12 +49,25 @@ input[type=range] { width:100%; accent-color:#1d6361 }
 .samples img { display:block; width:100%; border-radius:2px }
 .samples button[aria-pressed=true] { outline:3px solid #b34b28; outline-offset:2px }
 
-.row { font-size:17px; border-top:1px solid #c8cec7; padding:10px 0; font-variant-numeric:tabular-nums }
+.primary { gap:12px; border-block:1px solid #bdc4bb; padding:18px 0 }
+.primary span { font-weight:600; line-height:1.3 }
+.primary small { display:block; margin-top:5px; font-weight:400; color:#4d6063 }
+.primary strong { font:normal clamp(48px,6vw,76px)/1.1 Georgia,serif; color:#a93b18; letter-spacing:-2px }
 
-.row strong { font-size:24px }
-.primary strong { font:normal 54px Georgia,serif; color:#a93b18; letter-spacing:-1px }
-
-#feedback { min-height:26px; margin:14px 0; font-size:16px }
+summary { display:flex; align-items:center; justify-content:space-between; padding:14px 0; font-size:17px; font-weight:600; color:#155b60; cursor:pointer; list-style:none }
+summary::-webkit-details-marker { display:none }
+summary::after { content:""; width:9px; height:9px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:0 5px 5px }
+details[open] summary::after { transform:rotate(225deg); margin:5px 5px 0 }
+summary:hover { color:#a93b18 }
+table { width:100%; border-collapse:collapse; font-size:16px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #d6dbd3; padding:8px 0; text-align:right }
+th:first-child { text-align:left }
+thead th { color:#4d6063; font-size:14px; white-space:nowrap }
+tbody th { font-weight:400 }
+td { padding-left:8px; font-weight:600 }
+td[data-primary] { color:#a93b18 }
+details p, #feedback { margin:10px 0; font-size:15px }
+#feedback:empty { margin:0 }
 
 footer { border-top:1px solid #bdc4bb; margin:3vh 0; padding-top:16px; color:#566567; gap:12px; flex-wrap:wrap }
 
@@ -65,9 +78,15 @@ main { display:flex; flex-direction:column; gap:14px }
 section { width:100% }
 canvas { max-width:340px; margin:auto }
 .samples { margin-bottom:15px }
-.row { padding:7px 0 }
+.primary { padding:12px 0 }
 footer { margin:10px 0 28px }
  }
+@media(max-width:410px) {
+  .actions>* { padding:12px 8px }
+  .primary span { font-size:16px }
+  table { font-size:14px }
+  thead th { font-size:13px }
+}
 </style>
 <header><strong>Analog clock reader</strong><a href="https://github.com/NeilD-18/analog-clock-reader">Project on GitHub</a></header>
 <main>
@@ -80,10 +99,19 @@ footer { margin:10px 0 28px }
  <h1>What time is it?</h1>
  <p>Choose a sample or open a photo. Drag to center the hands and zoom until the dial fills the square.</p>
  <div class="samples" aria-label="Try a sample"></div>
- <div class="row primary"><span>Polar model</span><strong id="polar">–</strong></div>
- <div class="row"><span>Circular regression</span><strong id="circle1">–</strong></div>
- <div class="row"><span>Classification</span><strong id="class1">–</strong></div>
+ <div class="row primary" aria-live="polite" aria-atomic="true">
+  <span>Fine-tuned polar model<small>Trained on drawings and 90 photos</small></span>
+  <strong id="polar_ft">–</strong>
+ </div>
  <p id="feedback" role="status"></p>
+ <details id="comparison" hidden>
+  <summary>Compare models</summary>
+  <table aria-label="Predictions on the same clock crop">
+   <thead><tr><th scope="col">Model</th><th scope="col">Original</th><th scope="col">Fine-tuned</th></tr></thead>
+   <tbody id="readings"></tbody>
+  </table>
+  <p>Each row compares the same crop before and after training on 90 real clock photos.</p>
+ </details>
 </section>
 </main>
 <footer><span>Inference runs locally. Your image stays on this device.</span><a href="https://github.com/NeilD-18/analog-clock-reader/blob/main/photos/README.md">Photo credits</a></footer>
@@ -98,6 +126,38 @@ const samples = [
     ['photos/332.png', 'Wooden clock'],
     ['photos/331.png', 'Alarm clock']
 ];
+const models = [
+    ['polar', 'Polar'],
+    ['class1', 'Classification'],
+    ['circle1', 'Circular regression'],
+    ['resnet_frozen', 'ResNet-18 (head only)'],
+    ['resnet_last', 'ResNet-18 (last stage)']
+];
+function clearReadings() {
+    $('polar_ft').textContent = '–';
+    $('comparison').hidden = true;
+    $('comparison').open = false;
+    $('readings').replaceChildren();
+}
+function showReadings(result) {
+    if (!result.polar_ft) throw Error('Missing fine-tuned polar prediction');
+    $('polar_ft').textContent = result.polar_ft;
+    for (const [key, name] of models) {
+        const tuned = key + '_ft';
+        if (!result[key] && !result[tuned]) continue;
+        const row = $('readings').insertRow();
+        const label = document.createElement('th');
+        label.scope = 'row';
+        label.textContent = name;
+        row.append(label);
+        row.insertCell().textContent = result[key] || '–';
+        const cell = row.insertCell();
+        cell.textContent = result[tuned] || '–';
+        if (key === 'polar') cell.dataset.primary = '';
+    }
+    $('comparison').hidden = $('readings').rows.length < 2 && !result.polar;
+    $('feedback').textContent = '';
+}
 let image, px = 0,
     py = 0,
     start, rev = 0,
@@ -114,7 +174,7 @@ function draw() {
     ctx.fillRect(0, 0, 512, 512);
     ctx.drawImage(image, (512 - w) / 2 + px, (512 - h) / 2 + py, w, h);
     rev++;
-    for (const k of ['polar', 'circle1', 'class1']) $(k).textContent = '–';
+    clearReadings();
     $('feedback').textContent = '';
     $('read').disabled = false;
 }
@@ -163,6 +223,7 @@ canvas.onpointermove = e => {
 $('read').onclick = async () => {
     if (!image) return;
     const token = rev;
+    clearReadings();
     $('read').disabled = true;
     $('feedback').textContent = 'Reading the hands…';
     try {
@@ -178,8 +239,7 @@ $('read').onclick = async () => {
         if (!response.ok) throw Error();
         const result = await response.json();
         if (token !== rev) return;
-        for (const [k, v] of Object.entries(result)) $(k).textContent = v;
-        $('feedback').textContent = 'Predictions use the same 128 × 128 crop.';
+        showReadings(result);
     } catch {
         if (token === rev) $('feedback').textContent = 'Could not read the crop. Check the local server.'
     } finally {

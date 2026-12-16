@@ -69,7 +69,9 @@ Open [localhost:8765](http://127.0.0.1:8765). Select a sample or load your own i
 
 For the command line, crop the image to a square first. Keep twelve at the top, put the hub in the center and leave a narrow margin outside the dial. The default polar model predicts 2:30 and 2:25 on the examples above. Add `--model all` to compare the three readers. Unmodified 128 × 128 crops use the same source pixels in the browser and the CLI. Dragging or zooming changes the input.
 
-The demo and default command use the original models trained on drawings. To try a fine-tuned model, give its name explicitly. Compare the wooden clock before and after fine-tuning with these commands.
+The browser shows a single prediction from the **fine-tuned polar model** (`polar_ft`). Open **Compare models** underneath to see the original and fine-tuned predictions side by side for the same crop. The demo includes polar, classification and circular regression, plus both ResNet-18 variants if the ImageNet backbone is already cached. To include ResNet on a fresh install, run the ResNet command below once and restart the demo.
+
+The CLI defaults to the original polar model. Use `--model polar_ft` to match the main browser result. Compare the wooden clock before and after fine-tuning with these commands.
 
 ```sh
 python -m clockreader.predict photos/332.png --model polar
