@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+tmp/
+data/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
