@@ -26,3 +26,38 @@ def test_resnet_freeze_and_gradient():
     assert model.layer4[0].conv1.weight.grad is not None
     assert not model.prefix.training
     assert all(p.grad is None for p in model.prefix.parameters())
+
+
+def test_resnet_checkpoints_and_results():
+    import csv
+    import json
+    from pathlib import Path
+
+    import numpy as np
+
+    from clockreader.evaluate import photo_data, summarize
+    from clockreader.predict import RESNET, RESNET_FT, format_time
+    from clockreader.resnet import WEIGHTS
+
+    _, truth, ids = photo_data()
+    with open("results/resnet_photos.csv") as f:
+        rows = list(csv.DictReader(f))
+    assert [r["id"] for r in rows] == [r["id"] for r in ids]
+    assert [r["actual"] for r in rows] == list(map(format_time, truth))
+    scores = json.loads(Path("results/resnet_photos.json").read_text())
+    for key in (*RESNET, *RESNET_FT):
+        state = torch.load(f"models/{key}.pt", map_location="cpu", weights_only=True)
+        assert state["weights"] == WEIGHTS.name
+        with open(f"results/{key}.csv") as f:
+            best = min(csv.DictReader(f), key=lambda r: float(r["val"]))
+        assert state["epoch"] == int(best["epoch"])
+        assert ("layer4" in state) == ("last" in key)
+        if "last" in key:
+            assert state["layer4_lr"] == state["head_lr"] / 10
+        pred = np.array([list(map(int, r[key].split(":"))) for r in rows])
+        pred[:, 0] %= 12
+        means = summarize(pred, truth.numpy()).mean(0)
+        expected = [
+            scores[key][k] for k in ("hour", "within5", "minute", "mae", "both")
+        ]
+        np.testing.assert_allclose(means, expected, atol=1e-5)
