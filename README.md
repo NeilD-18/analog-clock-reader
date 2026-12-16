@@ -128,4 +128,4 @@ The evaluation writes per-image CSVs and JSON summaries. Hour accuracy counts th
 
 ## Attribution
 
-Neil Daterao is the sole student author and presenter for COMS W 4995. OpenAI Codex assisted with implementation, data curation and visual labeling, experiment execution, analysis and preparation of the report and demo materials. Authors of the photographs retain the rights indicated in the source manifest. The project draws on the synthetic-to-real question in [Yang, Xie and Zisserman (CVPR 2022)](https://www.robots.ox.ac.uk/~vgg/research/time/). No code or data from their project are used.
+Neil Daterao is the sole student author and presenter for COMS W 4995. AI tools used include Codex and Cursor. Authors of the photographs retain the rights indicated in the source manifest. The project draws on the synthetic-to-real question in [Yang, Xie and Zisserman (CVPR 2022)](https://www.robots.ox.ac.uk/~vgg/research/time/). No code or data from their project are used.
