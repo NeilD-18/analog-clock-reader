@@ -2,7 +2,7 @@
 
 Each image is a square crop of an individual photograph on Wikimedia Commons. The thumbnail was cropped around the pivot, padded with black where necessary, and resized to 128 × 128. Image 135 was also turned upright. Each crop remains under the source's stated license. Follow its title for the original description, attribution and version history.
 
-The CSV records the center and half-width on the source thumbnail in pixels, counterclockwise rotation in degrees, and the visually estimated time. The SHA-256 digest identifies the saved test crop. These test labels are estimates to the nearest minute. No photograph was used for training or checkpoint selection.
+The CSV records the center and half-width on the source thumbnail in pixels, counterclockwise rotation in degrees, and the visually estimated time. The SHA-256 digest identifies the saved test crop. These test labels are estimates to the nearest minute. No photograph in this test set was used for training or checkpoint selection.
 
 - **029** [Matthew Norman carriage clock](https://commons.wikimedia.org/wiki/File:Matthew_Norman_carriage_clock.jpg) by Petar Milošević, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 - **044** [Sinako Wall Clock](https://commons.wikimedia.org/wiki/File:Sinako_Wall_Clock.jpg) by Sina13400, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).

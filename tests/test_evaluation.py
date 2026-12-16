@@ -49,3 +49,31 @@ def test_polar_release():
         [image_array("examples/half_past.png"), image_array("examples/overlap.png")]
     )
     assert predict(reader("polar"), x).tolist() == [[2, 30], [0, 0]]
+
+
+def test_photo_partitions():
+    from collections import Counter
+
+    from PIL import Image
+
+    root = Path("adaptation")
+    with (root / "manifest.csv").open(encoding="utf8") as f:
+        rows = list(csv.DictReader(f))
+    with open("photos/manifest.csv", encoding="utf8") as f:
+        all_rows = rows + list(csv.DictReader(f))
+    assert Counter(r["split"] for r in rows) == {"train": 90, "val": 30}
+    for key in ("file", "source", "thumbnail", "sha256"):
+        assert len({r[key] for r in all_rows}) == 160
+    assert {p.name for p in root.glob("*.png")} == {r["file"] for r in rows}
+    ids = sorted(int(Path(r["file"]).stem) for r in rows)
+    val = set(np.random.default_rng(2140).permutation(ids)[:30])
+    for r in rows:
+        path = root / r["file"]
+        assert (int(path.stem) in val) == (r["split"] == "val")
+        assert 1 <= int(r["hour"]) <= 12 and 0 <= int(r["minute"]) < 60
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == r["sha256"]
+        assert r["source"].startswith("https://commons.wikimedia.org/wiki/File:")
+        assert r["author"] and r["license"]
+        assert r["license_url"] or r["license"] == "Public domain"
+        with Image.open(path) as image:
+            assert image.size == (128, 128) and image.mode == "RGB"
