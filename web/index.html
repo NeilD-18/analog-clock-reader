@@ -166,7 +166,11 @@ $('read').onclick = async () => {
     $('read').disabled = true;
     $('feedback').textContent = 'Reading the hands…';
     try {
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        // Use original pixels for unmodified test crops, matching the CLI exactly.
+        const original = image.naturalWidth === 128 && image.naturalHeight === 128 &&
+            Number($('zoom').value) === 1;
+        const blob = original ? await (await fetch(source)).blob() :
+            await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         const response = await fetch('/read', {
             method: 'POST',
             body: blob
