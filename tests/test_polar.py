@@ -1,5 +1,6 @@
 import torch
-from clockreader.polar import unwrap, PolarNet, decode_polar
+
+from clockreader.polar import PolarNet, decode_polar, unwrap
 from clockreader.predict import format_time
 
 
@@ -17,7 +18,7 @@ def test_unwrap_and_circular_padding():
     x[1, :, 62:66, 65:98] = -1
     s = unwrap(x)
     assert s.shape == (2, 40, 120)
-    assert s[0, 15, 0] > .9
-    assert s[1, 15, 30] > .9
+    assert s[0, 15, 0] > 0.9
+    assert s[1, 15, 30] > 0.9
     m = PolarNet().eval()
     assert torch.allclose(m(s.roll(19, -1)), m(s).roll(19, -1), atol=1e-5)

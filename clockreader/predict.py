@@ -1,12 +1,14 @@
 """Run the released models on one cropped dial or an image batch."""
+
 import argparse
 from pathlib import Path
+
 import numpy as np
-from PIL import Image, ImageOps
 import torch
+from PIL import Image, ImageOps
 
 from .model import decode, load, preprocess
-from .polar import PolarNet, unwrap, decode_polar
+from .polar import PolarNet, decode_polar, unwrap
 
 NAMES = ("polar", "class1", "circle1")
 
@@ -18,8 +20,11 @@ def format_time(hm):
 
 def image_array(source):
     with Image.open(source) as img:
-        return np.array(ImageOps.exif_transpose(img).convert("RGB").resize(
-            (128, 128), Image.Resampling.LANCZOS))
+        return np.array(
+            ImageOps.exif_transpose(img)
+            .convert("RGB")
+            .resize((128, 128), Image.Resampling.LANCZOS)
+        )
 
 
 def reader(name):
@@ -27,7 +32,9 @@ def reader(name):
     if name != "polar":
         return load(path)
     net = PolarNet()
-    net.load_state_dict(torch.load(path, map_location="cpu", weights_only=True)["weights"])
+    net.load_state_dict(
+        torch.load(path, map_location="cpu", weights_only=True)["weights"]
+    )
     return net.eval()
 
 
@@ -49,6 +56,6 @@ if __name__ == "__main__":
     p.add_argument("--model", choices=(*NAMES, "all"), default="polar")
     args = p.parse_args()
     batch = np.stack([image_array(f) for f in args.image])
-    for name in (NAMES if args.model == "all" else [args.model]):
+    for name in NAMES if args.model == "all" else [args.model]:
         for path, hm in zip(args.image, predict(reader(name), batch)):
             print(f"{path}  {name:8}  {format_time(hm)}")

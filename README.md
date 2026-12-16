@@ -39,13 +39,14 @@ python -m clockreader.train --head class --epochs 18
 python -m clockreader.polar
 python -m clockreader.evaluate
 python -m clockreader.diagnostics
+python -m clockreader.upright
 ```
 
 Training replaces files in `models/` and `results/`. For evaluation only, run the renderer then skip the three training commands. To score only photographs, run `python -m clockreader.evaluate --split photos` with the released weights. The full render cache uses about 470 MiB in `data/`. The two CNN runs automatically choose CUDA, MPS or CPU. Pass `--device cpu` for a CPU run. The polar training script uses the CPU. The data split and initialization use seed 2140. Exact training trajectories may differ across devices and software versions.
 
 The first 8,000 shuffled renders are training data, the next 1,000 are validation data and the last 1,000 are the test set. Each run keeps its minimum validation loss. Test photos never enter training, tuning, or model selection. [Individual sources and licenses](photos/README.md) and the [frozen labels, crop coordinates and hashes](photos/manifest.csv) accompany the images. These public photographs replace the personal collection contemplated in the proposal. Labels were estimated visually and can be off by a minute. No fine-tuning results are claimed.
 
-The evaluation writes per-image CSVs and JSON summaries. Hour accuracy counts the displayed hour. Minute error is the smaller distance around a 60-minute circle. Within-five includes both endpoints and ignores hour errors. Exact time requires both fields. JSON intervals use 10,000 image bootstrap draws. The paired difference is circular regression minus classification. Diagnostics measure tilt, crop shift, red second hands and a change of decoder on the same inputs.
+The evaluation writes per-image CSVs and JSON summaries. Hour accuracy counts the displayed hour. Minute error is the smaller distance around a 60-minute circle. Within-five includes both endpoints and ignores hour errors. Exact time requires both fields. JSON intervals use 10,000 image bootstrap draws. The paired difference is circular regression minus classification. Diagnostics measure tilt, crop shift, red second hands and a change of decoder on the same inputs. The upright control redraws the same test seeds with rotation set to zero.
 
 ## Attribution
 

@@ -4,29 +4,70 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Analog clock reader</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1110px;padding:0 4%;background:#f8f6ef;color:#142f37;font:18px/1.5 -apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif}
-header,footer,.controls,.row,.samples{display:flex;justify-content:space-between;align-items:center}
-header{margin:3vh 0 5vh;border-bottom:1px solid #bdc4bb;padding:0 0 15px}
-header strong{letter-spacing:-.5px;font-size:21px}
-a{color:#155b60;text-underline-offset:4px}header a,footer{font-size:15px}
-main{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:start}
-h1{font:normal clamp(37px,4.1vw,60px)/1.02 Georgia,serif;letter-spacing:-2px;margin:0 0 18px}
-p{color:#4d6063;font-size:17px;margin-top:0}
-button, .upload{border:0;cursor:pointer;line-height:1.5;font-family:inherit;font-size:17px;font-weight:600;letter-spacing:.1px;background:#143c40;color:white;padding:14px 20px;border-radius:5px}
-button:hover,.upload:hover{background:#2d6368}button:focus-visible,.upload:focus-within{outline:3px solid #db683d;outline-offset:3px}
-canvas{width:100%;height:auto;display:block;cursor:grab;touch-action:none;border-radius:3px;background:#e6e2d9}
-canvas:active{cursor:grabbing}.controls{gap:14px;padding:13px 0;font-size:15px}input[type=range]{width:100%;accent-color:#1d6361}
-.upload{background:none;border:1px solid #143c40;color:#143c40}.upload:hover{color:white}
-.upload input{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px}
-.actions{display:flex;gap:12px}.actions>*{flex-grow:1;text-align:center}
-.samples{gap:10px;margin:12px 0 22px;justify-content:flex-start}
-.samples button{padding:0;border-radius:1px;background:transparent;width:20%;max-width:74px}
-.samples img{display:block;width:100%;border-radius:2px}.samples button[aria-pressed=true]{outline:3px solid #b34b28;outline-offset:2px}
-.row{font-size:17px;border-top:1px solid #c8cec7;padding:10px 0;font-variant-numeric:tabular-nums}
-.row strong{font-size:24px}.primary strong{font:normal 54px Georgia,serif;color:#a93b18;letter-spacing:-1px}
-#feedback{min-height:26px;margin:14px 0;font-size:16px}
-footer{border-top:1px solid #bdc4bb;margin:3vh 0;padding-top:16px;color:#566567;gap:12px;flex-wrap:wrap}
-@media(max-width:750px){body{max-width:530px}header{margin-bottom:24px}main{display:flex;flex-direction:column;gap:14px}section{width:100%}canvas{max-width:340px;margin:auto}.samples{margin-bottom:15px}.row{padding:7px 0}footer{margin:10px 0 28px}}
+* { box-sizing:border-box }
+body { margin:auto; max-width:1110px; padding:0 4%; background:#f8f6ef; color:#142f37; font:18px/1.5 -apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif }
+
+header,footer,.controls,.row,.samples { display:flex; justify-content:space-between; align-items:center }
+
+header { margin:3vh 0 5vh; border-bottom:1px solid #bdc4bb; padding:0 0 15px }
+
+header strong { letter-spacing:-.5px; font-size:21px }
+
+a { color:#155b60; text-underline-offset:4px }
+
+header a,footer { font-size:15px }
+
+main { display:grid; grid-template-columns:1fr 1fr; gap:8%; align-items:start }
+
+h1 { font:normal clamp(37px,4.1vw,60px)/1.02 Georgia,serif; letter-spacing:-2px; margin:0 0 18px }
+
+p { color:#4d6063; font-size:17px; margin-top:0 }
+
+button, .upload { border:0; cursor:pointer; line-height:1.5; font-family:inherit; font-size:17px; font-weight:600; letter-spacing:.1px; background:#143c40; color:white; padding:14px 20px; border-radius:5px }
+
+button:hover,.upload:hover { background:#2d6368 }
+button:focus-visible,.upload:focus-within { outline:3px solid #db683d; outline-offset:3px }
+
+canvas { width:100%; height:auto; display:block; cursor:grab; touch-action:none; border-radius:3px; background:#e6e2d9 }
+
+canvas:active { cursor:grabbing }
+.controls { gap:14px; padding:13px 0; font-size:15px }
+input[type=range] { width:100%; accent-color:#1d6361 }
+
+.upload { background:none; border:1px solid #143c40; color:#143c40 }
+.upload:hover { color:white }
+
+.upload input { position:absolute; clip:rect(0,0,0,0); width:1px; height:1px }
+
+.actions { display:flex; gap:12px }
+.actions>* { flex-grow:1; text-align:center }
+
+.samples { gap:10px; margin:12px 0 22px; justify-content:flex-start }
+
+.samples button { padding:0; border-radius:1px; background:transparent; width:20%; max-width:74px }
+
+.samples img { display:block; width:100%; border-radius:2px }
+.samples button[aria-pressed=true] { outline:3px solid #b34b28; outline-offset:2px }
+
+.row { font-size:17px; border-top:1px solid #c8cec7; padding:10px 0; font-variant-numeric:tabular-nums }
+
+.row strong { font-size:24px }
+.primary strong { font:normal 54px Georgia,serif; color:#a93b18; letter-spacing:-1px }
+
+#feedback { min-height:26px; margin:14px 0; font-size:16px }
+
+footer { border-top:1px solid #bdc4bb; margin:3vh 0; padding-top:16px; color:#566567; gap:12px; flex-wrap:wrap }
+
+@media(max-width:750px) { body { max-width:530px }
+
+header { margin-bottom:24px }
+main { display:flex; flex-direction:column; gap:14px }
+section { width:100% }
+canvas { max-width:340px; margin:auto }
+.samples { margin-bottom:15px }
+.row { padding:7px 0 }
+footer { margin:10px 0 28px }
+ }
 </style>
 <header><strong>Analog clock reader</strong><a href="https://github.com/NeilD-18/analog-clock-reader">Project on GitHub</a></header>
 <main>
@@ -47,45 +88,100 @@ footer{border-top:1px solid #bdc4bb;margin:3vh 0;padding-top:16px;color:#566567;
 </main>
 <footer><span>Inference runs locally. Your image stays on this device.</span><a href="https://github.com/NeilD-18/analog-clock-reader/blob/main/photos/README.md">Photo credits</a></footer>
 <script>
-const $=s=>document.getElementById(s), canvas=$('dial'), ctx=canvas.getContext('2d');
-const samples=[['examples/half_past.png','Arabic numerals'],['examples/roman.png','Roman numerals'],['photos/269.png','Westclox wall clock'],['photos/332.png','Wooden clock'],['photos/331.png','Alarm clock']];
-let image,px=0,py=0,start,rev=0,source='';
-function draw(){
-  if(!image)return;
-  const scale=512/Math.min(image.width,image.height)*Number($('zoom').value);
-  let w=image.width*scale,h=image.height*scale;
-  px=Math.max((512-w)/2,Math.min((w-512)/2,px));py=Math.max((512-h)/2,Math.min((h-512)/2,py));
-  ctx.fillStyle='white';ctx.fillRect(0,0,512,512);ctx.drawImage(image,(512-w)/2+px,(512-h)/2+py,w,h);
-  rev++;for(const k of ['polar','circle1','class1'])$(k).textContent='–';
-  $('feedback').textContent='';$('read').disabled=false;
+const $ = s => document.getElementById(s),
+    canvas = $('dial'),
+    ctx = canvas.getContext('2d');
+const samples = [
+    ['examples/half_past.png', 'Arabic numerals'],
+    ['examples/roman.png', 'Roman numerals'],
+    ['photos/269.png', 'Westclox wall clock'],
+    ['photos/332.png', 'Wooden clock'],
+    ['photos/331.png', 'Alarm clock']
+];
+let image, px = 0,
+    py = 0,
+    start, rev = 0,
+    source = '';
+
+function draw() {
+    if (!image) return;
+    const scale = 512 / Math.min(image.width, image.height) * Number($('zoom').value);
+    let w = image.width * scale,
+        h = image.height * scale;
+    px = Math.max((512 - w) / 2, Math.min((w - 512) / 2, px));
+    py = Math.max((512 - h) / 2, Math.min((h - 512) / 2, py));
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.drawImage(image, (512 - w) / 2 + px, (512 - h) / 2 + py, w, h);
+    rev++;
+    for (const k of ['polar', 'circle1', 'class1']) $(k).textContent = '–';
+    $('feedback').textContent = '';
+    $('read').disabled = false;
 }
-async function choose(url,selected){
-  const im=new Image();im.src=url;
-  try{await im.decode()}catch{$('feedback').textContent='Could not open that image.';return}
-  if(source.startsWith('blob:'))URL.revokeObjectURL(source);
-  image=im;source=url;px=py=0;$('zoom').value='1';
-  document.querySelectorAll('.samples button').forEach(b=>b.setAttribute('aria-pressed',b===selected));draw();
+async function choose(url, selected) {
+    const im = new Image();
+    im.src = url;
+    try {
+        await im.decode()
+    } catch {
+        $('feedback').textContent = 'Could not open that image.';
+        return
+    }
+    if (source.startsWith('blob:')) URL.revokeObjectURL(source);
+    image = im;
+    source = url;
+    px = py = 0;
+    $('zoom').value = '1';
+    document.querySelectorAll('.samples button').forEach(b => b.setAttribute('aria-pressed', b === selected));
+    draw();
 }
-for(const [src,alt] of samples){
- const b=document.createElement('button'), im=new Image();im.src=src;im.alt=alt;b.append(im);
- b.onclick=()=>choose(src,b);document.querySelector('.samples').append(b);
+for (const [src, alt] of samples) {
+    const b = document.createElement('button'),
+        im = new Image();
+    im.src = src;
+    im.alt = alt;
+    b.append(im);
+    b.onclick = () => choose(src, b);
+    document.querySelector('.samples').append(b);
 }
-$('file').onchange=e=>{if(e.target.files[0])choose(URL.createObjectURL(e.target.files[0]));};
-$('zoom').oninput=draw;
-canvas.onpointerdown=e=>{start=[e.clientX,e.clientY,px,py];canvas.setPointerCapture(e.pointerId)};
-canvas.onlostpointercapture=()=>start=null;
-canvas.onpointermove=e=>{if(!start)return;const r=512/canvas.clientWidth;px=start[2]+(e.clientX-start[0])*r;py=start[3]+(e.clientY-start[1])*r;draw()};
-$('read').onclick=async()=>{
- if(!image)return;const token=rev;$('read').disabled=true;$('feedback').textContent='Reading the hands…';
- try{
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-  const response=await fetch('/read',{method:'POST',body:blob});
-  if(!response.ok)throw Error();
-  const result=await response.json();if(token!==rev)return;
-  for(const [k,v] of Object.entries(result))$(k).textContent=v;
-  $('feedback').textContent='Predictions use the same 128 × 128 crop.';
- }catch{if(token===rev)$('feedback').textContent='Could not read the crop. Check the local server.'}
- finally{if(token===rev)$('read').disabled=false}
+$('file').onchange = e => {
+    if (e.target.files[0]) choose(URL.createObjectURL(e.target.files[0]));
+};
+$('zoom').oninput = draw;
+canvas.onpointerdown = e => {
+    start = [e.clientX, e.clientY, px, py];
+    canvas.setPointerCapture(e.pointerId)
+};
+canvas.onlostpointercapture = () => start = null;
+canvas.onpointermove = e => {
+    if (!start) return;
+    const r = 512 / canvas.clientWidth;
+    px = start[2] + (e.clientX - start[0]) * r;
+    py = start[3] + (e.clientY - start[1]) * r;
+    draw()
+};
+$('read').onclick = async () => {
+    if (!image) return;
+    const token = rev;
+    $('read').disabled = true;
+    $('feedback').textContent = 'Reading the hands…';
+    try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const response = await fetch('/read', {
+            method: 'POST',
+            body: blob
+        });
+        if (!response.ok) throw Error();
+        const result = await response.json();
+        if (token !== rev) return;
+        for (const [k, v] of Object.entries(result)) $(k).textContent = v;
+        $('feedback').textContent = 'Predictions use the same 128 × 128 crop.';
+    } catch {
+        if (token === rev) $('feedback').textContent = 'Could not read the crop. Check the local server.'
+    } finally {
+        if (token === rev) $('read').disabled = false
+    }
 };
 document.querySelector('.samples button').click();
-</script></html>
+</script>
+</html>

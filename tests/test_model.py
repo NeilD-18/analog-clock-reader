@@ -1,4 +1,5 @@
 import torch
+
 from clockreader.model import ClockNet, decode, loss, metrics, targets
 
 
@@ -11,7 +12,7 @@ def test_wrap_and_boundary():
     y = torch.tensor([[11, 59], [0, 1], [3, 40]])
     p = torch.tensor([[0, 0], [0, 56], [3, 10]])
     scores = metrics(p, y)
-    assert abs(scores["within5"] - 2/3) < 1e-6
+    assert abs(scores["within5"] - 2 / 3) < 1e-6
     assert scores["mae"] == 12
     assert scores["both"] == 0
 

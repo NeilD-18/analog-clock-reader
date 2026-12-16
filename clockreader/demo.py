@@ -1,4 +1,5 @@
 """Serve the clock reader on loopback. Inputs are decoded in memory and never saved."""
+
 import argparse
 import io
 import json
@@ -7,13 +8,14 @@ from pathlib import Path
 
 import torch
 from PIL import Image
-from .predict import reader, predict, image_array, format_time, NAMES
+
+from .predict import NAMES, format_time, image_array, predict, reader
 
 ROOT = Path(__file__).resolve().parents[1]
-STATIC = {"/": ROOT/"web/index.html"}
+STATIC = {"/": ROOT / "web/index.html"}
 for directory in ["examples", "photos"]:
-    for path in (ROOT/directory).glob("*.png"):
-        STATIC["/"+directory+"/"+path.name] = path
+    for path in (ROOT / directory).glob("*.png"):
+        STATIC["/" + directory + "/" + path.name] = path
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -30,7 +32,10 @@ class Handler(BaseHTTPRequestHandler):
         if not path:
             self.send_error(404)
             return
-        self.send(path.read_bytes(), "text/html; charset=utf-8" if self.path == "/" else "image/png")
+        self.send(
+            path.read_bytes(),
+            "text/html; charset=utf-8" if self.path == "/" else "image/png",
+        )
 
     def do_POST(self):
         if self.path != "/read":
@@ -44,7 +49,10 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError, Image.DecompressionBombError):
             self.send_error(400, "Expected a small clock crop")
             return
-        answer = {k: format_time(predict(model, batch)[0]) for k,model in self.server.models.items()}
+        answer = {
+            k: format_time(predict(model, batch)[0])
+            for k, model in self.server.models.items()
+        }
         self.send(json.dumps(answer).encode(), "application/json")
 
 

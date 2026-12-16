@@ -1,8 +1,10 @@
 """Trainable heads, clock geometry and shared decoding conventions."""
+
 import math
+
 import torch
-from torch import nn
 import torch.nn.functional as F
+from torch import nn
 
 
 class ClockNet(nn.Module):
@@ -14,12 +16,19 @@ class ClockNet(nn.Module):
         prev = 3
         layers = []
         for width in (32, 64, 128, 256):
-            layers.extend([nn.Conv2d(prev, width, 3, padding=1, bias=False),
-                           nn.BatchNorm2d(width), nn.ReLU(), nn.MaxPool2d(2)])
+            layers.extend(
+                [
+                    nn.Conv2d(prev, width, 3, padding=1, bias=False),
+                    nn.BatchNorm2d(width),
+                    nn.ReLU(),
+                    nn.MaxPool2d(2),
+                ]
+            )
             prev = width
-        self.features = nn.Sequential(*layers, nn.AdaptiveAvgPool2d(grid),
-                                      nn.Flatten(), nn.Dropout(.3))
-        self.output = nn.Linear(256*grid**2, 72 if head == "class" else 4)
+        self.features = nn.Sequential(
+            *layers, nn.AdaptiveAvgPool2d(grid), nn.Flatten(), nn.Dropout(0.3)
+        )
+        self.output = nn.Linear(256 * grid**2, 72 if head == "class" else 4)
 
     def forward(self, x):
         return self.output(self.features(x))
@@ -27,7 +36,7 @@ class ClockNet(nn.Module):
 
 def targets(y):
     h, m = y.float().unbind(1)
-    a, b = (60*h + m) * (math.tau/720), m * (math.tau/60)
+    a, b = (60 * h + m) * (math.tau / 720), m * (math.tau / 60)
     return torch.stack([a.sin(), a.cos(), b.sin(), b.cos()], 1)
 
 
@@ -41,17 +50,25 @@ def decode(out):
     if out.shape[1] == 72:
         return torch.stack([out[:, :12].argmax(1), out[:, 12:].argmax(1)], 1)
     hs, hc, ms, mc = out.unbind(1)
-    minute = (torch.atan2(ms, mc) * (60/math.tau)).round().long() % 60
+    minute = (torch.atan2(ms, mc) * (60 / math.tau)).round().long() % 60
     # Remove the elapsed fraction of an hour before rounding the hour hand.
-    hour = (torch.atan2(hs, hc) * (12/math.tau) - minute/60).round().long() % 12
+    hour = (torch.atan2(hs, hc) * (12 / math.tau) - minute / 60).round().long() % 12
     return torch.stack([hour, minute], 1)
 
 
 def metrics(pred, y):
     h = pred[:, 0] == y[:, 0]
     d = (pred[:, 1] - y[:, 1] + 30).remainder(60).sub(30).abs()
-    return {k: v.float().mean().item() for k, v in
-            dict(hour=h, within5=d<=5, minute=d==0, mae=d, both=h & (d==0)).items()}
+    return {
+        k: v.float().mean().item()
+        for k, v in {
+            "hour": h,
+            "within5": d <= 5,
+            "minute": d == 0,
+            "mae": d,
+            "both": h & (d == 0),
+        }.items()
+    }
 
 
 def load(path):
