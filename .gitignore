@@ -10,3 +10,5 @@ data/
 *.log
 *.out
 *.synctex.gz
+
+.ipynb_checkpoints/
